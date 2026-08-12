@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokemon World 3D</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="overlay">
+    <!-- Step 1: pick a starter. Cards are built by game.js from SPECIES. -->
+    <div class="panel" id="choose">
+      <h1>Choose your starter</h1>
+      <p class="sub">This one comes with you. If it dies, it's gone for good.</p>
+      <div class="starters" id="starters"></div>
+    </div>
+
+    <!-- Battle: shown when you walk into a wild pokemon. -->
+    <div class="panel battle" id="battle" hidden>
+      <div class="fighters">
+        <div class="bt-side" id="bt-foe">
+          <div class="bt-label">Wild</div>
+          <div class="bt-name"></div>
+          <div class="hp"><div class="hp-fill"></div></div>
+          <div class="bt-hp"></div>
+        </div>
+        <div class="bt-side" id="bt-ally">
+          <div class="bt-label">Yours</div>
+          <div class="bt-name"></div>
+          <div class="hp"><div class="hp-fill"></div></div>
+          <div class="bt-hp"></div>
+        </div>
+      </div>
+
+      <div class="bt-log" id="bt-log"></div>
+      <div class="bt-moves" id="bt-moves"></div>
+      <button class="bt-tera" id="bt-tera" hidden></button>
+      <button class="bt-catch" id="bt-catch" hidden></button>
+      <button class="bt-switch" id="bt-switch" hidden>Switch Pokémon</button>
+      <!-- Party list, shown when switching (voluntary or after a faint). -->
+      <div class="bt-party" id="bt-party" hidden></div>
+      <button class="bt-continue" id="bt-continue" hidden>Continue</button>
+    </div>
+
+    <!-- Step 2: enter the world. -->
+    <div class="panel" id="start" hidden>
+      <h1>Pokemon World</h1>
+      <p class="big">Click to explore</p>
+      <!-- Your party. Click a member to make it your lead / follower. -->
+      <p class="warn">Hits heal between battles — but a Pokémon that drops to 0&nbsp;HP dies permanently.</p>
+      <div class="party-label" id="party-label">Your team — click to lead</div>
+      <div class="party-strip" id="party-strip"></div>
+      <p class="keys">
+        <b>W A S D</b> walk &nbsp;·&nbsp; <b>Mouse</b> look &nbsp;·&nbsp;
+        <b>Shift</b> run &nbsp;·&nbsp; <b>Space</b> jump &nbsp;·&nbsp;
+        <b>Esc</b> release cursor<br>
+        Walk into water to <b>swim</b> &nbsp;·&nbsp; walk into a trunk to
+        <b>climb</b> &nbsp;·&nbsp; <b>Space</b> leaps off a tree
+      </p>
+    </div>
+  </div>
+
+  <!-- Shows which starter is following you. -->
+  <div id="hud" hidden>
+    <span id="hud-glyph"></span> <span id="hud-name"></span>
+    <span id="hud-balls"></span>
+  </div>
+
+  <!-- Brief pickup / status message. -->
+  <div id="toast" hidden></div>
+
+  <div id="loading">Loading world…</div>
+
+  <!-- three.js r149 is the last version shipping a classic (non-module) build,
+       so this page still works when opened directly from disk. -->
+  <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

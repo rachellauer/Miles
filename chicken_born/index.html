@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chicken Born</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ===== MAIN MENU / COVER ===== -->
+  <div id="menu" class="screen">
+    <div class="cover">
+      <canvas id="cover-art" width="360" height="440"></canvas>
+      <h1 class="title">CHICKEN <span>BORN</span></h1>
+      <p class="tagline">Feathers. Firepower. Freefall.</p>
+      <div class="menu-buttons">
+        <button id="btn-1p" class="play-btn">1 PLAYER</button>
+        <button id="btn-2p" class="play-btn">2 PLAYER</button>
+      </div>
+      <div class="menu-buttons">
+        <button id="btn-boss" class="play-btn boss-btn">👹 BOSS FIGHT</button>
+      </div>
+      <div class="controls-help">
+        <div><strong>Player 1</strong> — Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Jump <kbd>Space</kbd> · Shoot <kbd>F</kbd></div>
+        <div><strong>Player 2</strong> — Move <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> · Jump <kbd>R-Shift</kbd> · Shoot <kbd>Enter</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PET SELECT (before a normal run) ===== -->
+  <div id="pet-select" class="screen hidden">
+    <div class="ws-card">
+      <h1 class="ws-title pet-title">🐤 CHOOSE YOUR PET</h1>
+      <p class="ws-sub pet-sub">Your companion hatches with you, follows you around, and auto-fires at nearby monsters.</p>
+      <div class="ws-toggle">
+        <button id="ps-1p" class="pc-btn active">1 PLAYER</button>
+        <button id="ps-2p" class="pc-btn">2 PLAYERS</button>
+      </div>
+      <div id="ps-loadouts" class="ws-loadouts"></div>
+      <div class="ws-actions">
+        <button id="ps-back" class="play-btn ghost">← BACK</button>
+        <button id="ps-start" class="play-btn">HATCH! →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WEAPON SELECT (before a boss fight) ===== -->
+  <div id="weapon-select" class="screen hidden">
+    <div class="ws-card">
+      <h1 class="ws-title">👹 CHOOSE YOUR WEAPON</h1>
+      <p class="ws-sub">Gear up for the boss fight — bosses have 100 billion HP and hit for 50. Bring the Chicken Nuke!</p>
+      <div class="ws-toggle">
+        <button id="ws-1p" class="pc-btn active">1 PLAYER</button>
+        <button id="ws-2p" class="pc-btn">2 PLAYERS</button>
+      </div>
+      <div id="ws-loadouts" class="ws-loadouts"></div>
+      <div class="ws-actions">
+        <button id="ws-back" class="play-btn ghost">← BACK</button>
+        <button id="ws-start" class="play-btn boss-btn">FIGHT! →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GAME ===== -->
+  <div id="game" class="screen hidden">
+    <canvas id="scene"></canvas>
+    <div id="divider" class="divider hidden"></div>
+    <div id="hurt-flash"></div>
+
+    <!-- HUD overlay -->
+    <div id="hud">
+      <div class="hud-top">
+        <div id="wave-info" class="wave-info"></div>
+        <div id="level-info" class="level-info">LEVEL 1</div>
+      </div>
+      <div id="boss-bars" class="boss-bars hidden"></div>
+      <div class="hud-players">
+        <div class="player-hud p1" id="hud-p1">
+          <span class="p-label">P1</span>
+          <div class="bar"><div class="bar-fill" id="hp-p1"></div></div>
+          <span class="coins">🪙 <span id="coins-p1">0</span></span>
+          <span class="weapon" id="wpn-p1"></span>
+        </div>
+        <div class="player-hud p2 hidden" id="hud-p2">
+          <span class="p-label">P2</span>
+          <div class="bar"><div class="bar-fill" id="hp-p2"></div></div>
+          <span class="coins">🪙 <span id="coins-p2">0</span></span>
+          <span class="weapon" id="wpn-p2"></span>
+        </div>
+      </div>
+      <div id="banner" class="banner hidden"></div>
+    </div>
+
+    <!-- Shop (opens every 5 levels) -->
+    <div id="shop" class="overlay hidden">
+      <div class="shop-card">
+        <h2>🛒 SHOP <span id="shop-level"></span></h2>
+        <p class="shop-sub">Spend your coins on weapons &amp; magic — you keep what you buy.</p>
+        <div id="shop-players"></div>
+        <div id="shop-items"></div>
+        <button id="shop-continue" class="play-btn">CONTINUE →</button>
+      </div>
+    </div>
+
+    <!-- Overlay for gameover / win -->
+    <div id="overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-text"></p>
+        <button id="overlay-btn" class="play-btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>

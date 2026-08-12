@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Rocket League 3D</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div id="menu">
+      <h1>Rocket League 3D</h1>
+      <div class="menu-section">
+        <div class="team-names">
+          <div class="team-name-input blue-input">
+            <label for="blue-name">Blue Team</label>
+            <input type="text" id="blue-name" maxlength="12" placeholder="BLUE" />
+          </div>
+          <span class="vs-label">vs</span>
+          <div class="team-name-input orange-input">
+            <label for="orange-name">Orange Team</label>
+            <input type="text" id="orange-name" maxlength="12" placeholder="ORANGE" />
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <div class="difficulty-selector">
+          <span class="diff-label">Difficulty</span>
+          <div class="diff-buttons">
+            <button class="diff-btn" data-diff="easy">Easy</button>
+            <button class="diff-btn active" data-diff="medium">Medium</button>
+            <button class="diff-btn" data-diff="hard">Hard</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <button id="btn-garage" class="garage-open-btn">🔧 Garage — Customize Your Cars</button>
+      </div>
+
+      <div class="mode-group">
+        <div class="mode-group-label">Rocket League</div>
+        <div class="menu-buttons">
+          <button id="btn-pvai">1v1 vs Computer</button>
+          <button id="btn-2v2">2v2 vs Computer</button>
+          <button id="btn-heatseeker">Heatseeker 1v1</button>
+          <button id="btn-heatseeker2v2">Heatseeker 2v2</button>
+          <button id="btn-pvp">1v1 Local (2P)</button>
+        </div>
+      </div>
+      <div class="mode-group">
+        <div class="mode-group-label monster-label">Monster League</div>
+        <p class="mode-group-desc">Monster trucks vs cars — trucks are slower but hit harder and can demolish cars!</p>
+        <div class="monster-role-selector">
+          <span class="diff-label">Play as</span>
+          <div class="diff-buttons">
+            <button class="role-btn active" data-role="monster">Monster Truck</button>
+            <button class="role-btn" data-role="car">Car</button>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-monster1v1">Monster 1v1</button>
+          <button id="btn-monster2v2">Monster 2v2</button>
+        </div>
+      </div>
+      <div class="controls-info">
+        <div class="control-group">
+          <h3>Player 1 (Blue)</h3>
+          <p>W A S D — Drive / steer</p>
+          <p>SHIFT — Boost</p>
+          <p>SPACE — Jump (tap twice to flip)</p>
+          <p>C — Toggle ball cam</p>
+        </div>
+        <div class="control-group">
+          <h3>Player 2 (Orange)</h3>
+          <p>Arrow Keys — Drive / steer</p>
+          <p>/ — Boost</p>
+          <p>. — Jump (tap twice to flip)</p>
+          <p>Split screen in 2P</p>
+        </div>
+      </div>
+      <div class="air-hint">
+        <p><strong>In the air:</strong> W/S pitches the nose, A/D rolls &amp; yaws. Hold boost with the nose up to fly.</p>
+        <p>Jump, then jump again while holding a direction to flip that way.</p>
+      </div>
+      <div class="touch-hint">
+        <p>Rotate to landscape for the best experience</p>
+        <p>Joystick to steer &bull; BOOST and JUMP buttons on the right</p>
+        <p>In 2v2, your teammate is AI-controlled</p>
+      </div>
+    </div>
+
+    <div id="garage" data-team="blue" style="display:none;">
+      <div class="garage-panel">
+        <div class="garage-head">
+          <h2>Garage</h2>
+          <div class="garage-tabs">
+            <button class="gtab active" data-team="blue">Blue</button>
+            <button class="gtab" data-team="orange">Orange</button>
+          </div>
+          <div class="garage-tabs vtype">
+            <button class="vtab active" data-vtype="car">Car</button>
+            <button class="vtab" data-vtype="monster">Monster Truck</button>
+          </div>
+        </div>
+
+        <div class="garage-body">
+          <div class="garage-preview-wrap">
+            <canvas id="garage-preview"></canvas>
+            <p class="garage-preview-hint">Drag to spin &bull; double-click to resume</p>
+          </div>
+          <div id="garage-options"></div>
+        </div>
+
+        <div class="garage-foot">
+          <span class="garage-note">Cosmetic only — every body handles identically. Saved automatically.</span>
+          <div class="garage-foot-btns">
+            <button id="btn-loadout-random" class="ghost-btn">Randomize</button>
+            <button id="btn-loadout-reset" class="ghost-btn">Reset</button>
+            <button id="btn-garage-done" class="primary-btn">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="game-ui" style="display:none;">
+      <div class="hud">
+        <div class="hud-team blue-team">
+          <span class="team-label" id="hud-blue-name">BLUE</span>
+          <span class="team-score" id="score-blue">0</span>
+        </div>
+        <div class="hud-center">
+          <span id="timer">5:00</span>
+          <span id="status-msg"></span>
+        </div>
+        <div class="hud-team orange-team">
+          <span class="team-score" id="score-orange">0</span>
+          <span class="team-label" id="hud-orange-name">ORANGE</span>
+        </div>
+      </div>
+
+      <div class="boost-bars">
+        <div class="boost-container blue-boost">
+          <div class="boost-fill" id="boost-blue"></div>
+          <span>BOOST</span>
+        </div>
+        <div class="boost-container orange-boost">
+          <div class="boost-fill" id="boost-orange"></div>
+          <span>BOOST</span>
+        </div>
+      </div>
+
+      <canvas id="field"></canvas>
+      <div id="goal-flash"></div>
+      <div id="countdown-display"></div>
+      <div id="split-divider"></div>
+
+      <div id="touch-controls">
+        <div id="joystick-zone">
+          <div id="joystick-base">
+            <div id="joystick-knob"></div>
+          </div>
+        </div>
+        <div id="boost-btn-zone">
+          <div id="jump-btn">JUMP</div>
+          <div id="boost-btn">BOOST</div>
+        </div>
+      </div>
+
+      <div id="overlay" style="display:none;">
+        <div id="overlay-text"></div>
+        <button id="btn-restart">Play Again</button>
+        <button id="btn-menu">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,537 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+}
+
+canvas {
+  display: block;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  background: #1a1a2e;
+  z-index: 20;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 26, 0.72);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  z-index: 10;
+}
+
+#overlay.hidden {
+  display: none;
+}
+
+.panel {
+  text-align: center;
+  padding: 34px 46px;
+  background: #16213eE6;
+  border: 2px solid #0f3460;
+  border-radius: 12px;
+}
+
+.panel h1 {
+  font-size: 2.6rem;
+  color: #e94560;
+  margin-bottom: 12px;
+}
+
+.panel .big {
+  font-size: 1.35rem;
+  margin-bottom: 16px;
+}
+
+.panel .keys {
+  font-size: 0.95rem;
+  opacity: 0.8;
+  line-height: 1.7;
+}
+
+.panel b {
+  color: #e94560;
+}
+
+.panel .sub {
+  font-size: 1.05rem;
+  opacity: 0.75;
+  margin-bottom: 20px;
+}
+
+/* ------------------------------------------------------ starter selection */
+.starters {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.starter {
+  width: 132px;
+  padding: 16px 12px;
+  background: #0f1c33;
+  border: 2px solid #0f3460;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s, background 0.15s;
+}
+
+.starter:hover {
+  background: #16294a;
+  border-color: #e94560;
+  transform: translateY(-4px);
+}
+
+.starter .glyph {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.starter .name {
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.starter .type {
+  font-size: 0.85rem;
+  opacity: 0.7;
+  text-transform: capitalize;
+}
+
+/* ---------------------------------------------------------------- battle */
+.battle {
+  min-width: 470px;
+}
+
+.battle[hidden] {
+  display: none;
+}
+
+.fighters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bt-side {
+  background: #0f1c33;
+  border: 2px solid #0f3460;
+  border-radius: 8px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.bt-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+}
+
+.bt-name {
+  font-weight: bold;
+  font-size: 1.1rem;
+  margin-bottom: 6px;
+}
+
+.hp {
+  height: 11px;
+  background: #08111f;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  width: 100%;
+  background: #22c55e;
+  border-radius: 6px;
+  transition: width 0.35s ease;
+}
+
+.hp-fill.mid { background: #eab308; }
+.hp-fill.low { background: #e94560; }
+
+.bt-hp {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  margin-top: 4px;
+}
+
+.bt-log {
+  min-height: 2.6rem;
+  font-size: 1.05rem;
+  margin-bottom: 14px;
+  line-height: 1.35;
+}
+
+.bt-moves {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+/* An explicit display value beats the `hidden` attribute, so restate it. */
+.bt-moves[hidden] {
+  display: none;
+}
+
+.bt-move {
+  padding: 10px 12px;
+  border: 2px solid #e94560;
+  background: transparent;
+  color: #eee;
+  font-size: 0.98rem;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.bt-move:hover:not(:disabled) {
+  background: #e9456040;
+}
+
+.bt-move:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bt-move .meta {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+/* Terastallize — the flashiest button on the panel, as it should be. */
+.bt-tera {
+  margin-top: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  font-weight: bold;
+  color: #fff;
+  background: linear-gradient(100deg, #7b2ff7, #b026c9 45%, #2fb8f7);
+  border: 2px solid #d9a8ff;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.bt-tera:hover:not(:disabled) {
+  filter: brightness(1.18);
+}
+
+.bt-tera:disabled {
+  opacity: 0.35;
+  cursor: default;
+  border-color: #0f3460;
+}
+
+.bt-tera[hidden] {
+  display: none;
+}
+
+.bt-tera .meta {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: normal;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+/* Crystal styling for a Terastallized fighter's panel. */
+.bt-side.tera {
+  border-color: #b98cff;
+  background: linear-gradient(160deg, #17203f, #241a44);
+}
+
+.bt-tera-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: bold;
+  vertical-align: middle;
+  color: #1a1030;
+  background: linear-gradient(100deg, #d9a8ff, #8fe3ff);
+}
+
+/* Pokéball throw — a wide button below the moves. */
+.bt-catch {
+  margin-top: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  font-weight: bold;
+  color: #fff;
+  background: #d63b52;
+  border: 2px solid #ff8fa0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.bt-catch:hover:not(:disabled) {
+  background: #e94560;
+}
+
+.bt-catch:disabled {
+  opacity: 0.4;
+  cursor: default;
+  border-color: #0f3460;
+}
+
+.bt-catch[hidden] {
+  display: none;
+}
+
+.bt-catch .meta {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: normal;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+#hud-balls {
+  margin-left: 10px;
+  opacity: 0.85;
+}
+
+/* Switch button + in-battle party list */
+.bt-switch {
+  margin-top: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  font-weight: bold;
+  color: #eee;
+  background: transparent;
+  border: 2px solid #0ea5e9;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.bt-switch:hover:not(:disabled) {
+  background: #0ea5e930;
+}
+
+.bt-switch:disabled {
+  opacity: 0.35;
+  cursor: default;
+  border-color: #0f3460;
+}
+
+.bt-switch[hidden],
+.bt-party[hidden] {
+  display: none;
+}
+
+.bt-party {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.bt-party-member {
+  padding: 10px 14px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 1rem;
+  color: #eee;
+  background: #0f1c33;
+  border: 2px solid #0ea5e9;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.bt-party-member:hover:not(:disabled) {
+  background: #0ea5e930;
+}
+
+.bt-party-member.active {
+  border-color: #22c55e;
+}
+
+.bt-party-member.fainted {
+  border-color: #0f3460;
+}
+
+.bt-party-member:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bt-party-member .meta {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.72;
+  margin-top: 2px;
+}
+
+.bt-party-back {
+  padding: 9px 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: #eee;
+  background: transparent;
+  border: 1px solid #0f3460;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bt-party-back:hover {
+  background: #16294a;
+}
+
+/* Team strip on the explore panel */
+.panel .warn {
+  font-size: 0.88rem;
+  color: #ff9aa8;
+  margin-bottom: 14px;
+}
+
+.party-label {
+  font-size: 0.85rem;
+  opacity: 0.65;
+  margin-bottom: 8px;
+}
+
+.party-strip {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.party-strip[hidden] {
+  display: none;
+}
+
+.party-chip {
+  padding: 7px 13px;
+  background: #0f1c33;
+  border: 2px solid #0f3460;
+  border-radius: 20px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  user-select: none;
+}
+
+.party-chip:hover {
+  background: #16294a;
+}
+
+.party-chip.active {
+  border-color: #22c55e;
+  background: #16294a;
+}
+
+.party-chip .pc-glyph {
+  font-size: 1.05rem;
+}
+
+.bt-continue {
+  margin-top: 14px;
+  padding: 11px 30px;
+  font-size: 1.05rem;
+  font-family: inherit;
+  background: #e94560;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bt-continue:hover {
+  background: #c73650;
+}
+
+.bt-continue[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------- HUD */
+#hud {
+  position: fixed;
+  left: 18px;
+  bottom: 16px;
+  padding: 9px 16px;
+  background: rgba(15, 28, 51, 0.72);
+  border: 1px solid #0f3460;
+  border-radius: 8px;
+  font-size: 1rem;
+  z-index: 6;
+}
+
+#hud[hidden] {
+  display: none;
+}
+
+/* Pickup toast, sitting just above the HUD. */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  display: block;
+  padding: 10px 20px;
+  background: rgba(15, 28, 51, 0.85);
+  border: 1px solid #e94560;
+  border-radius: 8px;
+  font-size: 1rem;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 7;
+}
+
+/* Explicit display above means the attribute needs restating. */
+#toast[hidden] {
+  display: none;
+}
+
+#hud-glyph {
+  font-size: 1.2rem;
+}
+
+#hud-name {
+  font-weight: bold;
+  color: #e94560;
+}
+
+/* No crosshair in third person — you aim the camera, not a reticle. */

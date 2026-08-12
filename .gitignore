@@ -1,0 +1,5 @@
+# Local Claude Code machine settings (permission allowlists, hooks)
+**/.claude/settings.local.json
+
+# Throwaway probe / screenshot / verification artifacts
+rocket_league/__*
