@@ -39,6 +39,12 @@ const CONFIG = {
       { x: 16, z: -26, w: 7, d: 40 }, // north-south reach
       { x: 30, z: -3, w: 35, d: 7 }, // east-west reach out to the map edge
     ],
+    // Footbridges over the river. Each is a walkable rectangle the movement code
+    // lets you cross. This one spans the east-west reach so you can finally reach
+    // Tuck the frog, whose house is stranded on the far (north) bank.
+    bridges: [
+      { x: 34, z: -3, w: 4.5, d: 10 },
+    ],
     // Building plots. Laid out by hand so the village always reads well; the
     // seeded rng only jitters decoration, never the buildings.
     plots: [
@@ -2149,6 +2155,11 @@ function buildWater() {
   };
 }
 
+// Footbridges over the river — walkable rectangles the movement code crosses.
+function buildBridges() {
+  return (CONFIG.world.bridges ?? []).map((b) => ({ ...b }));
+}
+
 function isWater(world, x, z) {
   if (pointInCircle(x, z, world.water.pond)) return true;
   return world.water.river.some((r) => pointInBox(x, z, r));
@@ -2200,6 +2211,7 @@ function generateWorld(seed = 1) {
     half: size / 2,
     buildings: buildBuildings(),
     water: buildWater(),
+    bridges: buildBridges(),
     spawn: { ...CONFIG.world.spawn },
   };
 
@@ -2242,9 +2254,14 @@ function resolveMovement(world, x, z, radius) {
     const hit = resolveCircleAABB(px, pz, radius, b.box);
     if (hit) { px = hit.x; pz = hit.z; }
   }
-  for (const r of world.water.river) {
-    const hit = resolveCircleAABB(px, pz, radius, r);
-    if (hit) { px = hit.x; pz = hit.z; }
+  // Standing on a bridge lets you cross the water beneath it, so skip the river
+  // push entirely while your feet are on the planks.
+  const onBridge = (world.bridges ?? []).some((b) => pointInBox(px, pz, b));
+  if (!onBridge) {
+    for (const r of world.water.river) {
+      const hit = resolveCircleAABB(px, pz, radius, r);
+      if (hit) { px = hit.x; pz = hit.z; }
+    }
   }
   const pondHit = resolveCircleCircle(px, pz, radius, world.water.pond.x, world.water.pond.z, world.water.pond.r);
   if (pondHit) { px = pondHit.x; pz = pondHit.z; }
@@ -4513,6 +4530,45 @@ function houseModel(b, litWindows) {
   return g;
 }
 
+// A wooden footbridge spanning a river reach. The deck runs along its long axis
+// (z), with plank ridges laid across it and a railed edge down each side.
+function bridgeModel(b) {
+  const g = new THREE.Group();
+  const deckMat = mat(0x9c6b42, { map: TEX.wood, rough: 0.88 });
+  const woodMat = mat(0x7b5233, { rough: 0.85 });
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(b.w, 0.18, b.d), deckMat);
+  deck.position.set(b.x, 0.17, b.z);
+  g.add(deck);
+
+  // plank ridges across the walking direction
+  const planks = Math.max(4, Math.round(b.d / 0.85));
+  const gap = b.d / planks;
+  for (let i = 0; i < planks; i++) {
+    const pz = b.z - b.d / 2 + (i + 0.5) * gap;
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.94, 0.05, gap * 0.72), woodMat);
+    plank.position.set(b.x, 0.27, pz);
+    g.add(plank);
+  }
+
+  // a railed edge down each long side, with posts
+  for (const sx of [-1, 1]) {
+    const railX = b.x + sx * (b.w / 2 - 0.12);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, b.d), woodMat);
+    rail.position.set(railX, 0.78, b.z);
+    g.add(rail);
+    for (let i = 0; i < 4; i++) {
+      const pz = b.z - b.d / 2 + (i / 3) * b.d;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.8, 0.16), woodMat);
+      post.position.set(railX, 0.5, pz);
+      g.add(post);
+    }
+  }
+
+  castShadows(g);
+  return g;
+}
+
 // ═══════════════════════════════════════════════════════════════════════
 // Three.js setup
 // ═══════════════════════════════════════════════════════════════════════
@@ -4648,6 +4704,8 @@ function buildVillage(world, season) {
   pond.position.set(world.water.pond.x, 0.05, world.water.pond.z);
   staticGroup.add(pond);
   waterMeshes.push(pond);
+
+  for (const b of world.bridges ?? []) staticGroup.add(bridgeModel(b));
 
   for (const b of world.buildings) staticGroup.add(houseModel(b, litWindows));
   for (const t of world.trees) {

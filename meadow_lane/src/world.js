@@ -31,6 +31,11 @@ function buildWater() {
   };
 }
 
+// Footbridges over the river — walkable rectangles the movement code crosses.
+function buildBridges() {
+  return (CONFIG.world.bridges ?? []).map((b) => ({ ...b }));
+}
+
 export function isWater(world, x, z) {
   if (pointInCircle(x, z, world.water.pond)) return true;
   return world.water.river.some((r) => pointInBox(x, z, r));
@@ -82,6 +87,7 @@ export function generateWorld(seed = 1) {
     half: size / 2,
     buildings: buildBuildings(),
     water: buildWater(),
+    bridges: buildBridges(),
     spawn: { ...CONFIG.world.spawn },
   };
 
@@ -124,9 +130,14 @@ export function resolveMovement(world, x, z, radius) {
     const hit = resolveCircleAABB(px, pz, radius, b.box);
     if (hit) { px = hit.x; pz = hit.z; }
   }
-  for (const r of world.water.river) {
-    const hit = resolveCircleAABB(px, pz, radius, r);
-    if (hit) { px = hit.x; pz = hit.z; }
+  // Standing on a bridge lets you cross the water beneath it, so skip the river
+  // push entirely while your feet are on the planks.
+  const onBridge = (world.bridges ?? []).some((b) => pointInBox(px, pz, b));
+  if (!onBridge) {
+    for (const r of world.water.river) {
+      const hit = resolveCircleAABB(px, pz, radius, r);
+      if (hit) { px = hit.x; pz = hit.z; }
+    }
   }
   const pondHit = resolveCircleCircle(px, pz, radius, world.water.pond.x, world.water.pond.z, world.water.pond.r);
   if (pondHit) { px = pondHit.x; pz = pondHit.z; }

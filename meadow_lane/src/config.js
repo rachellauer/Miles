@@ -30,6 +30,12 @@ export const CONFIG = {
       { x: 16, z: -26, w: 7, d: 40 }, // north-south reach
       { x: 30, z: -3, w: 35, d: 7 }, // east-west reach out to the map edge
     ],
+    // Footbridges over the river. Each is a walkable rectangle the movement code
+    // lets you cross. This one spans the east-west reach so you can finally reach
+    // Tuck the frog, whose house is stranded on the far (north) bank.
+    bridges: [
+      { x: 34, z: -3, w: 4.5, d: 10 },
+    ],
     // Building plots. Laid out by hand so the village always reads well; the
     // seeded rng only jitters decoration, never the buildings.
     plots: [
