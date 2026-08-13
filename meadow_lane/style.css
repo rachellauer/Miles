@@ -329,6 +329,25 @@ kbd {
   padding: 8px;
   min-height: 60px;
 }
+/* Museum collection list */
+.museum-wing {
+  font-weight: bold;
+  color: var(--leaf-deep);
+  margin: 8px 2px 4px;
+  font-size: 14px;
+}
+.museum-wing:first-child { margin-top: 0; }
+.museum-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+  font-size: 14px;
+}
+.museum-entry:not(.got) { opacity: 0.45; }
+.museum-entry.got { color: var(--ink); }
+.museum-entry .tick { width: 1em; text-align: center; color: var(--leaf-deep); }
+
 .shop-row {
   display: flex;
   align-items: center;

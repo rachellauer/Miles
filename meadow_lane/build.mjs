@@ -29,6 +29,7 @@ export const MODULES = [
   'src/frogger.js',
   'src/snake.js',
   'src/breakout.js',
+  'src/museum.js',
   'src/house.js',
   'src/shop.js',
   'src/world.js',

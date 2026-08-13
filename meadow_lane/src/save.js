@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import { serializeInventory } from './inventory.js';
 import { serializeHouse } from './house.js';
-import { toolById } from './catalog.js';
+import { toolById, critterById } from './catalog.js';
 import { validRecipeIds } from './recipes.js';
 
 export const SAVE_VERSION = 1;
@@ -23,6 +23,7 @@ export function serialize(game) {
     bells: game.bells,
     lastDayKey: game.lastDayKey,
     inventory: serializeInventory(game.inventory),
+    donations: [...game.donations],
     tools: [...game.tools],
     equipped: game.equipped,
     house: serializeHouse(game.house),
@@ -65,6 +66,8 @@ export function deserialize(raw) {
     // Inventory contents are validated against the catalog on rebuild, so this
     // just has to be an array; unknown tool ids are dropped here.
     inventory: Array.isArray(raw.inventory) ? raw.inventory : [],
+    // Drop any donated id the catalog no longer knows about.
+    donations: Array.isArray(raw.donations) ? raw.donations.filter((id) => critterById(id)) : [],
     tools: Array.isArray(raw.tools) ? raw.tools.filter((t) => toolById(t)) : [],
     equipped: typeof raw.equipped === 'string' && toolById(raw.equipped) ? raw.equipped : null,
     // Validated properly by deserializeHouse, which drops unplaceable pieces.

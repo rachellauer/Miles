@@ -566,7 +566,7 @@ function flowerModel(flower) {
 // dark. The window meshes are collected so the day/night pass can toggle them.
 function houseModel(b, litWindows) {
   const g = new THREE.Group();
-  const wallH = b.kind === 'shop' || b.kind === 'arcade' ? 4.0 : 3.2;
+  const wallH = b.kind === 'shop' || b.kind === 'arcade' || b.kind === 'museum' ? 4.0 : 3.2;
 
   const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w, wallH, b.d), mat(b.color, { rough: 0.9 }));
   walls.position.y = wallH / 2;
@@ -626,6 +626,18 @@ function houseModel(b, litWindows) {
     }
   }
 
+  // The museum wears a little stone portico so it reads as grand and civic.
+  if (b.kind === 'museum') {
+    for (const sx of [-1, 1]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, wallH, 12), mat(0xf2ede0, { rough: 0.85 }));
+      col.position.set(sx * (b.w / 2 - 0.9), wallH / 2, b.d / 2 + 0.5);
+      g.add(col);
+    }
+    const pediment = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.55, 0.7, 0.9), mat(0xd8cba0, { rough: 0.85 }));
+    pediment.position.set(0, wallH + 0.1, b.d / 2 + 0.5);
+    g.add(pediment);
+  }
+
   g.position.set(b.x, 0, b.z);
   castShadows(g);
   return g;
@@ -657,7 +669,10 @@ const skyState = {
 
 function initThree() {
   renderer = new THREE.WebGLRenderer({ canvas: sceneCanvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Cap the render resolution: on a hi-DPI screen a ratio of 2 shades ~4x the
+  // pixels every frame, which is the main source of lag. 1.5 keeps it crisp for
+  // far less GPU work.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   // Deliberately leaving the output encoding at this build's default. Forcing
@@ -677,7 +692,10 @@ function initThree() {
 
   sunLight = new THREE.DirectionalLight(skyState.sun.clone(), skyState.sunI);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  // The sun rides with the player, so this shadow map is re-rendered every
+  // frame and can't be cached — halving its size (2048 -> 1024) is a quarter of
+  // the per-frame shadow fill, for only a slightly softer edge.
+  sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.bias = -0.0005;
   const sc = sunLight.shadow.camera;
   // The light rides along with the player, so a tight shadow box stays crisp.
@@ -1874,6 +1892,11 @@ function onInteract() {
     lastDoorId = target.id;
     renderArcadeLobby();
     arcadeEl.classList.remove('hidden');
+  } else if (result === 'museum') {
+    sfx.door();
+    lastDoorId = target.id;
+    renderMuseum();
+    museumEl.classList.remove('hidden');
   } else if (result === 'locked') {
     sfx.bump();
     toast(`${game.prompt.target.name.replace("'s House", '')} isn't home yet.`);
@@ -2062,6 +2085,78 @@ $('sell-all').addEventListener('click', () => {
   renderShop();
   updateHud();
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// The Museum
+// ═══════════════════════════════════════════════════════════════════════
+const museumEl = $('museum');
+
+function wingHeader(text) {
+  const el = document.createElement('div');
+  el.className = 'museum-wing';
+  el.textContent = text;
+  return el;
+}
+
+function collectionRow(species) {
+  const el = document.createElement('div');
+  el.className = 'museum-entry' + (species.donated ? ' got' : '');
+  el.innerHTML = `<span class="tick">${species.donated ? '✓' : '·'}</span><span>${species.name}</span>`;
+  return el;
+}
+
+function renderMuseum() {
+  const status = game.collectionStatus();
+  $('museum-progress').textContent = `${status.donated} / ${status.total}`;
+
+  // Left column: the fish and bugs in your pockets, each with a Donate button.
+  const donateList = $('museum-donate-list');
+  donateList.replaceChildren();
+  const owned = new Set(
+    [...status.fish.species, ...status.bugs.species].filter((s) => s.donated).map((s) => s.id)
+  );
+  const carried = pocketEntries(game.inventory)
+    .filter(({ item }) => item.kind === 'fish' || item.kind === 'bug');
+  if (!carried.length) {
+    donateList.append(emptyNote('No fish or bugs in your pockets. Go and catch some!'));
+  } else {
+    for (const { item, index } of carried) {
+      const already = owned.has(item.id);
+      donateList.append(
+        row(item.name, already ? 'on display' : 'new!', already ? 'Have it' : 'Donate', () => {
+          const result = game.donate(index);
+          if (result.donated) { sfx.craft(); toast(`Donated the ${result.donated.name} to the museum!`); }
+          else { sfx.bump(); toast('The museum already has that one.'); }
+          renderMuseum();
+          updateHud();
+        }, already)
+      );
+    }
+  }
+
+  // Right column: the whole collection, wing by wing.
+  const coll = $('museum-collection');
+  coll.replaceChildren();
+  coll.append(wingHeader(`🐟 Fish — ${status.fish.donated}/${status.fish.total}`));
+  for (const s of status.fish.species) coll.append(collectionRow(s));
+  coll.append(wingHeader(`🦋 Bugs — ${status.bugs.donated}/${status.bugs.total}`));
+  for (const s of status.bugs.species) coll.append(collectionRow(s));
+}
+
+$('museum-donate-all').addEventListener('click', () => {
+  const result = game.donateAllNew();
+  if (result.donated.length) {
+    sfx.craft();
+    toast(`Donated ${result.donated.length} new ${result.donated.length === 1 ? 'species' : 'species'}!`, 2600);
+  } else {
+    sfx.bump();
+    toast(result.skipped ? 'The museum already has those.' : 'Nothing new to donate.');
+  }
+  renderMuseum();
+  updateHud();
+});
+
+$('museum-leave').addEventListener('click', leaveBuilding);
 
 $('shop-leave').addEventListener('click', leaveBuilding);
 
@@ -2687,6 +2782,7 @@ function leaveBuilding() {
   shopEl.classList.add('hidden');
   diyEl.classList.add('hidden');
   arcadeEl.classList.add('hidden');
+  museumEl.classList.add('hidden');
   interiorBar.classList.add('hidden');
   game.exitToVillage();
   if (lastDoorId) game.standAtDoor(lastDoorId);

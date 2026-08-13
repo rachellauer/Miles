@@ -45,6 +45,7 @@ const CONFIG = {
       { id: 'home', kind: 'player', name: 'Your House', x: -10, z: 8, w: 7, d: 7, color: 0xe8d5a8, roof: 0xc4553f },
       { id: 'shop', kind: 'shop', name: 'The Trading Post', x: 6, z: 22, w: 9, d: 8, color: 0xf2e3c0, roof: 0x4a7a52 },
       { id: 'arcade', kind: 'arcade', name: 'The Arcade', x: 20, z: 32, w: 10, d: 8, color: 0x4a4260, roof: 0xd94f7a },
+      { id: 'museum', kind: 'museum', name: 'The Museum', x: -2, z: 34, w: 10, d: 8, color: 0xe8e0d0, roof: 0x6a7b8c },
       { id: 'h_maple', kind: 'villager', name: "Maple's House", x: -30, z: -12, w: 6, d: 6, color: 0xf0cfd6, roof: 0x8f5b8a },
       { id: 'h_bramble', kind: 'villager', name: "Bramble's House", x: -6, z: -22, w: 6, d: 6, color: 0xd9e6c3, roof: 0x5a7d3a },
       { id: 'h_pip', kind: 'villager', name: "Pip's House", x: 28, z: 16, w: 6, d: 6, color: 0xcfe0f0, roof: 0x3f6a9c },
@@ -1818,6 +1819,68 @@ function breakoutPayout(score) {
 
 
 // ====================================================================
+// src/museum.js
+// ====================================================================
+// The Museum. Donate the fish and bugs you catch and it keeps one of each on
+// display — a running record of everything you've discovered in the village.
+//
+// Pure state: donations live in a Set of species ids on the GameState, and every
+// function here works on that Set plus the inventory, so the "already have it"
+// and collection-progress rules are all unit-testable. game.js only draws what
+// museumStatus returns.
+
+
+
+const isCritter = (item) => !!item && (item.kind === 'fish' || item.kind === 'bug');
+
+// Can the item in hand go on display? Only fish/bugs, and only ones the museum
+// doesn't already have.
+function isDonatable(item, donations) {
+  return isCritter(item) && !donations.has(item.id);
+}
+
+// Donate the critter in one slot. Returns { donated: <catalog entry> } and
+// removes it from your pockets, or an error reason (leaving the slot untouched).
+function donateSlot(donations, inventory, index) {
+  const item = itemAt(inventory, index);
+  if (!item) return { error: 'empty' };
+  if (!isCritter(item)) return { error: 'not_critter' };
+  if (donations.has(item.id)) return { error: 'duplicate' };
+  donations.add(item.id);
+  removeAt(inventory, index);
+  return { donated: critterById(item.id) };
+}
+
+// Donate every new species you're carrying in one go. Duplicates are left in
+// your pockets (so you can still sell them). Returns the entries donated and how
+// many were skipped as already-owned.
+function donateAll(donations, inventory) {
+  const donated = [];
+  let skipped = 0;
+  inventory.slots.forEach((item, i) => {
+    if (!isCritter(item)) return;
+    if (donations.has(item.id)) { skipped++; return; }
+    donations.add(item.id);
+    removeAt(inventory, i);
+    donated.push(critterById(item.id));
+  });
+  return { donated, skipped };
+}
+
+function wingStatus(list, donations) {
+  const species = list.map((c) => ({ id: c.id, name: c.name, donated: donations.has(c.id) }));
+  return { total: list.length, donated: species.filter((s) => s.donated).length, species };
+}
+
+// Collection progress, split into the two wings the museum displays.
+function museumStatus(donations) {
+  const fish = wingStatus(FISH, donations);
+  const bugs = wingStatus(BUGS, donations);
+  return { fish, bugs, donated: fish.donated + bugs.donated, total: fish.total + bugs.total };
+}
+
+
+// ====================================================================
 // src/house.js
 // ====================================================================
 // Your house: one square room you can furnish, and a loan to pay off for a
@@ -3053,6 +3116,7 @@ function serialize(game) {
     bells: game.bells,
     lastDayKey: game.lastDayKey,
     inventory: serializeInventory(game.inventory),
+    donations: [...game.donations],
     tools: [...game.tools],
     equipped: game.equipped,
     house: serializeHouse(game.house),
@@ -3095,6 +3159,8 @@ function deserialize(raw) {
     // Inventory contents are validated against the catalog on rebuild, so this
     // just has to be an array; unknown tool ids are dropped here.
     inventory: Array.isArray(raw.inventory) ? raw.inventory : [],
+    // Drop any donated id the catalog no longer knows about.
+    donations: Array.isArray(raw.donations) ? raw.donations.filter((id) => critterById(id)) : [],
     tools: Array.isArray(raw.tools) ? raw.tools.filter((t) => toolById(t)) : [],
     equipped: typeof raw.equipped === 'string' && toolById(raw.equipped) ? raw.equipped : null,
     // Validated properly by deserializeHouse, which drops unplaceable pieces.
@@ -3172,6 +3238,7 @@ function clearSave(storage) {
 
 
 
+
 // Modes: 'village' | 'interior' | 'shop' | 'dialogue'
 class GameState {
   constructor({ seed = 1, nowMs = 0 } = {}) {
@@ -3202,6 +3269,7 @@ class GameState {
     this.materials = spawnMaterials(this.world, this.rng, () => this.nextId());
     this.knownRecipes = [...STARTER_RECIPES];
     this.arcade = null; // { kind: 'match'|'highlow', game } while a cabinet is running
+    this.donations = new Set(); // species ids donated to the museum
     this.house = createHouse();
     // Where you're standing indoors, kept apart from your village position so
     // stepping outside puts you back on the doorstep, not in the middle of a field.
@@ -3224,6 +3292,22 @@ class GameState {
     const result = sellAllCritters(this.bells, this.inventory);
     this.bells = result.bells;
     return result;
+  }
+
+  // --- museum ------------------------------------------------------------
+  // Donate the critter in one pocket slot to the museum.
+  donate(index) {
+    return donateSlot(this.donations, this.inventory, index);
+  }
+
+  // Donate every new species you're carrying at once.
+  donateAllNew() {
+    return donateAll(this.donations, this.inventory);
+  }
+
+  // Collection progress for the museum screen.
+  collectionStatus() {
+    return museumStatus(this.donations);
   }
 
   buyFromShop(entry) {
@@ -3295,6 +3379,7 @@ class GameState {
       v.lastGreetDay = saved.lastGreetDay;
     }
     game.inventory = deserializeInventory(data.inventory);
+    game.donations = new Set(data.donations);
     game.house = deserializeHouse(data.house);
     // A save that somehow knows nothing still gets the starters back, so the
     // workbench is never empty.
@@ -3687,7 +3772,7 @@ class GameState {
 
     const b = buildingNearDoor(this.world, this.player.x, this.player.z);
     if (b) {
-      const LABELS = { player: 'Go inside', shop: 'Enter the shop', arcade: 'Enter the arcade' };
+      const LABELS = { player: 'Go inside', shop: 'Enter the shop', arcade: 'Enter the arcade', museum: 'Enter the museum' };
       const label = LABELS[b.kind] ?? `Knock on ${b.name}`;
       return { kind: 'door', label, target: b };
     }
@@ -3736,6 +3821,7 @@ class GameState {
       if (target.kind === 'player') { this.mode = 'interior'; return 'interior'; }
       if (target.kind === 'shop') { this.mode = 'shop'; return 'shop'; }
       if (target.kind === 'arcade') { this.mode = 'arcade'; return 'arcade'; }
+      if (target.kind === 'museum') { this.mode = 'museum'; return 'museum'; }
       // Villager doors are locked until M2 gives them occupants to answer.
       return 'locked';
     }
@@ -4350,7 +4436,7 @@ function flowerModel(flower) {
 // dark. The window meshes are collected so the day/night pass can toggle them.
 function houseModel(b, litWindows) {
   const g = new THREE.Group();
-  const wallH = b.kind === 'shop' || b.kind === 'arcade' ? 4.0 : 3.2;
+  const wallH = b.kind === 'shop' || b.kind === 'arcade' || b.kind === 'museum' ? 4.0 : 3.2;
 
   const walls = new THREE.Mesh(new THREE.BoxGeometry(b.w, wallH, b.d), mat(b.color, { rough: 0.9 }));
   walls.position.y = wallH / 2;
@@ -4410,6 +4496,18 @@ function houseModel(b, litWindows) {
     }
   }
 
+  // The museum wears a little stone portico so it reads as grand and civic.
+  if (b.kind === 'museum') {
+    for (const sx of [-1, 1]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, wallH, 12), mat(0xf2ede0, { rough: 0.85 }));
+      col.position.set(sx * (b.w / 2 - 0.9), wallH / 2, b.d / 2 + 0.5);
+      g.add(col);
+    }
+    const pediment = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.55, 0.7, 0.9), mat(0xd8cba0, { rough: 0.85 }));
+    pediment.position.set(0, wallH + 0.1, b.d / 2 + 0.5);
+    g.add(pediment);
+  }
+
   g.position.set(b.x, 0, b.z);
   castShadows(g);
   return g;
@@ -4441,7 +4539,10 @@ const skyState = {
 
 function initThree() {
   renderer = new THREE.WebGLRenderer({ canvas: sceneCanvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Cap the render resolution: on a hi-DPI screen a ratio of 2 shades ~4x the
+  // pixels every frame, which is the main source of lag. 1.5 keeps it crisp for
+  // far less GPU work.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   // Deliberately leaving the output encoding at this build's default. Forcing
@@ -4461,7 +4562,10 @@ function initThree() {
 
   sunLight = new THREE.DirectionalLight(skyState.sun.clone(), skyState.sunI);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  // The sun rides with the player, so this shadow map is re-rendered every
+  // frame and can't be cached — halving its size (2048 -> 1024) is a quarter of
+  // the per-frame shadow fill, for only a slightly softer edge.
+  sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.bias = -0.0005;
   const sc = sunLight.shadow.camera;
   // The light rides along with the player, so a tight shadow box stays crisp.
@@ -5658,6 +5762,11 @@ function onInteract() {
     lastDoorId = target.id;
     renderArcadeLobby();
     arcadeEl.classList.remove('hidden');
+  } else if (result === 'museum') {
+    sfx.door();
+    lastDoorId = target.id;
+    renderMuseum();
+    museumEl.classList.remove('hidden');
   } else if (result === 'locked') {
     sfx.bump();
     toast(`${game.prompt.target.name.replace("'s House", '')} isn't home yet.`);
@@ -5846,6 +5955,78 @@ $('sell-all').addEventListener('click', () => {
   renderShop();
   updateHud();
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// The Museum
+// ═══════════════════════════════════════════════════════════════════════
+const museumEl = $('museum');
+
+function wingHeader(text) {
+  const el = document.createElement('div');
+  el.className = 'museum-wing';
+  el.textContent = text;
+  return el;
+}
+
+function collectionRow(species) {
+  const el = document.createElement('div');
+  el.className = 'museum-entry' + (species.donated ? ' got' : '');
+  el.innerHTML = `<span class="tick">${species.donated ? '✓' : '·'}</span><span>${species.name}</span>`;
+  return el;
+}
+
+function renderMuseum() {
+  const status = game.collectionStatus();
+  $('museum-progress').textContent = `${status.donated} / ${status.total}`;
+
+  // Left column: the fish and bugs in your pockets, each with a Donate button.
+  const donateList = $('museum-donate-list');
+  donateList.replaceChildren();
+  const owned = new Set(
+    [...status.fish.species, ...status.bugs.species].filter((s) => s.donated).map((s) => s.id)
+  );
+  const carried = pocketEntries(game.inventory)
+    .filter(({ item }) => item.kind === 'fish' || item.kind === 'bug');
+  if (!carried.length) {
+    donateList.append(emptyNote('No fish or bugs in your pockets. Go and catch some!'));
+  } else {
+    for (const { item, index } of carried) {
+      const already = owned.has(item.id);
+      donateList.append(
+        row(item.name, already ? 'on display' : 'new!', already ? 'Have it' : 'Donate', () => {
+          const result = game.donate(index);
+          if (result.donated) { sfx.craft(); toast(`Donated the ${result.donated.name} to the museum!`); }
+          else { sfx.bump(); toast('The museum already has that one.'); }
+          renderMuseum();
+          updateHud();
+        }, already)
+      );
+    }
+  }
+
+  // Right column: the whole collection, wing by wing.
+  const coll = $('museum-collection');
+  coll.replaceChildren();
+  coll.append(wingHeader(`🐟 Fish — ${status.fish.donated}/${status.fish.total}`));
+  for (const s of status.fish.species) coll.append(collectionRow(s));
+  coll.append(wingHeader(`🦋 Bugs — ${status.bugs.donated}/${status.bugs.total}`));
+  for (const s of status.bugs.species) coll.append(collectionRow(s));
+}
+
+$('museum-donate-all').addEventListener('click', () => {
+  const result = game.donateAllNew();
+  if (result.donated.length) {
+    sfx.craft();
+    toast(`Donated ${result.donated.length} new ${result.donated.length === 1 ? 'species' : 'species'}!`, 2600);
+  } else {
+    sfx.bump();
+    toast(result.skipped ? 'The museum already has those.' : 'Nothing new to donate.');
+  }
+  renderMuseum();
+  updateHud();
+});
+
+$('museum-leave').addEventListener('click', leaveBuilding);
 
 $('shop-leave').addEventListener('click', leaveBuilding);
 
@@ -6471,6 +6652,7 @@ function leaveBuilding() {
   shopEl.classList.add('hidden');
   diyEl.classList.add('hidden');
   arcadeEl.classList.add('hidden');
+  museumEl.classList.add('hidden');
   interiorBar.classList.add('hidden');
   game.exitToVillage();
   if (lastDoorId) game.standAtDoor(lastDoorId);

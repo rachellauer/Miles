@@ -36,6 +36,7 @@ export const CONFIG = {
       { id: 'home', kind: 'player', name: 'Your House', x: -10, z: 8, w: 7, d: 7, color: 0xe8d5a8, roof: 0xc4553f },
       { id: 'shop', kind: 'shop', name: 'The Trading Post', x: 6, z: 22, w: 9, d: 8, color: 0xf2e3c0, roof: 0x4a7a52 },
       { id: 'arcade', kind: 'arcade', name: 'The Arcade', x: 20, z: 32, w: 10, d: 8, color: 0x4a4260, roof: 0xd94f7a },
+      { id: 'museum', kind: 'museum', name: 'The Museum', x: -2, z: 34, w: 10, d: 8, color: 0xe8e0d0, roof: 0x6a7b8c },
       { id: 'h_maple', kind: 'villager', name: "Maple's House", x: -30, z: -12, w: 6, d: 6, color: 0xf0cfd6, roof: 0x8f5b8a },
       { id: 'h_bramble', kind: 'villager', name: "Bramble's House", x: -6, z: -22, w: 6, d: 6, color: 0xd9e6c3, roof: 0x5a7d3a },
       { id: 'h_pip', kind: 'villager', name: "Pip's House", x: 28, z: 16, w: 6, d: 6, color: 0xcfe0f0, roof: 0x3f6a9c },

@@ -33,6 +33,7 @@ import { createSnake, setDirection, stepSnake, snakePayout } from './snake.js';
 import { createBreakout, movePaddle, stepBreakout, breakoutPayout } from './breakout.js';
 import { earnBells, canAfford, spendBells } from './economy.js';
 import { shopCatalog, sellSlot, sellAllCritters, buy } from './shop.js';
+import { donateSlot, donateAll, museumStatus } from './museum.js';
 import {
   createHouse, deserializeHouse, placeItem, removeItem, furnitureNear,
   takeLoan, payDebt, roomSize,
@@ -68,6 +69,7 @@ export class GameState {
     this.materials = spawnMaterials(this.world, this.rng, () => this.nextId());
     this.knownRecipes = [...STARTER_RECIPES];
     this.arcade = null; // { kind: 'match'|'highlow', game } while a cabinet is running
+    this.donations = new Set(); // species ids donated to the museum
     this.house = createHouse();
     // Where you're standing indoors, kept apart from your village position so
     // stepping outside puts you back on the doorstep, not in the middle of a field.
@@ -90,6 +92,22 @@ export class GameState {
     const result = sellAllCritters(this.bells, this.inventory);
     this.bells = result.bells;
     return result;
+  }
+
+  // --- museum ------------------------------------------------------------
+  // Donate the critter in one pocket slot to the museum.
+  donate(index) {
+    return donateSlot(this.donations, this.inventory, index);
+  }
+
+  // Donate every new species you're carrying at once.
+  donateAllNew() {
+    return donateAll(this.donations, this.inventory);
+  }
+
+  // Collection progress for the museum screen.
+  collectionStatus() {
+    return museumStatus(this.donations);
   }
 
   buyFromShop(entry) {
@@ -161,6 +179,7 @@ export class GameState {
       v.lastGreetDay = saved.lastGreetDay;
     }
     game.inventory = deserializeInventory(data.inventory);
+    game.donations = new Set(data.donations);
     game.house = deserializeHouse(data.house);
     // A save that somehow knows nothing still gets the starters back, so the
     // workbench is never empty.
@@ -553,7 +572,7 @@ export class GameState {
 
     const b = buildingNearDoor(this.world, this.player.x, this.player.z);
     if (b) {
-      const LABELS = { player: 'Go inside', shop: 'Enter the shop', arcade: 'Enter the arcade' };
+      const LABELS = { player: 'Go inside', shop: 'Enter the shop', arcade: 'Enter the arcade', museum: 'Enter the museum' };
       const label = LABELS[b.kind] ?? `Knock on ${b.name}`;
       return { kind: 'door', label, target: b };
     }
@@ -602,6 +621,7 @@ export class GameState {
       if (target.kind === 'player') { this.mode = 'interior'; return 'interior'; }
       if (target.kind === 'shop') { this.mode = 'shop'; return 'shop'; }
       if (target.kind === 'arcade') { this.mode = 'arcade'; return 'arcade'; }
+      if (target.kind === 'museum') { this.mode = 'museum'; return 'museum'; }
       // Villager doors are locked until M2 gives them occupants to answer.
       return 'locked';
     }
