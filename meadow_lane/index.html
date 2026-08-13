@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meadow Lane</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ===== TITLE ===== -->
+  <div id="title" class="screen">
+    <div class="cover">
+      <canvas id="cover-art" width="380" height="300"></canvas>
+      <h1 class="title">MEADOW <span>LANE</span></h1>
+      <p class="tagline">A quiet little village that keeps your time.</p>
+      <div class="menu-buttons">
+        <button id="btn-play" class="play-btn">VISIT THE VILLAGE</button>
+      </div>
+      <p class="save-note" id="save-note" hidden>Your village is waiting where you left it.</p>
+      <div class="controls-help">
+        <div><kbd>W</kbd><kbd>S</kbd> walk · <kbd>A</kbd><kbd>D</kbd> turn · <kbd>Shift</kbd> run</div>
+        <div><kbd>E</kbd> talk / enter · <kbd>F</kbd> use tool · <kbd>Q</kbd> swap tool</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GAME ===== -->
+  <div id="game" class="screen hidden">
+    <canvas id="scene"></canvas>
+
+    <div id="hud">
+      <!-- Clock / calendar, driven by the player's real system time. -->
+      <div class="hud-clock" id="hud-clock">
+        <div class="clock-time" id="clock-time">12:00 pm</div>
+        <div class="clock-date" id="clock-date">Wednesday, August 12</div>
+        <div class="clock-season" id="clock-season"><span id="season-icon">🌻</span> <span id="season-name">Summer</span></div>
+      </div>
+
+      <div class="hud-bells">
+        <span class="bell-icon">🔔</span><span id="bells">0</span>
+      </div>
+
+      <!-- Equipped tool and how full your pockets are. -->
+      <div class="hud-tool">
+        <span class="tool-icon" id="tool-icon">🎣</span>
+        <span id="tool-name">Fishing Rod</span>
+        <span class="pocket">🎒 <span id="pocket-count">0/20</span></span>
+      </div>
+
+      <!-- "E — Go inside", shown when you're standing somewhere interactive. -->
+      <div id="prompt" class="prompt hidden"><kbd>E</kbd> <span id="prompt-label"></span></div>
+      <div id="tool-hint" class="prompt tool-hint hidden"><kbd>F</kbd> <span id="tool-hint-label"></span></div>
+
+      <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <!-- Conversation with a neighbour. -->
+    <div id="dialogue" class="dialogue hidden">
+      <div class="dlg-card">
+        <div class="dlg-head">
+          <span class="dlg-name" id="dlg-name"></span>
+          <span class="dlg-hearts" id="dlg-hearts"></span>
+        </div>
+        <p class="dlg-line" id="dlg-line"></p>
+        <div class="dlg-note" id="dlg-note" hidden></div>
+        <button id="dlg-close" class="play-btn small">Bye for now</button>
+      </div>
+    </div>
+
+    <!-- Indoors: a slim bar rather than a modal, so you can see the room. -->
+    <div id="interior-bar" class="interior-bar hidden">
+      <span class="ib-title">🏠 Home</span>
+      <span class="ib-stat">Room <span id="ib-tier">1</span></span>
+      <span class="ib-stat" id="ib-debt-wrap" hidden>Owing <b id="ib-debt">0</b></span>
+      <button id="ib-diy" class="play-btn small">🔨 DIY Workbench</button>
+      <button id="ib-loan" class="play-btn small">Take out a loan</button>
+      <button id="ib-repay" class="play-btn small ghost" hidden>Repay 5,000</button>
+      <button id="ib-leave" class="play-btn small ghost">Step outside</button>
+    </div>
+
+    <!-- DIY crafting, at the workbench in your house. -->
+    <div id="diy" class="overlay hidden">
+      <div class="shop-card">
+        <div class="shop-head">
+          <h2>🔨 DIY Workbench</h2>
+          <div class="shop-bells" id="diy-known"></div>
+        </div>
+        <p class="diy-hint">Neighbours teach you new recipes when you chat. Gather materials around the village.</p>
+        <div id="diy-list" class="shop-list"></div>
+        <div id="diy-materials" class="diy-materials"></div>
+        <button id="diy-close" class="play-btn">Back to the room</button>
+      </div>
+    </div>
+
+    <!-- The Trading Post. -->
+    <div id="shop" class="overlay hidden">
+      <div class="shop-card">
+        <div class="shop-head">
+          <h2>🛒 The Trading Post</h2>
+          <div class="shop-bells">🔔 <span id="shop-bells">0</span></div>
+        </div>
+        <div class="shop-cols">
+          <div class="shop-col">
+            <h3>Sell your catch</h3>
+            <div id="sell-list" class="shop-list"></div>
+            <button id="sell-all" class="play-btn small">Sell every fish &amp; bug</button>
+          </div>
+          <div class="shop-col">
+            <h3>Today’s shelf</h3>
+            <div id="buy-list" class="shop-list"></div>
+          </div>
+        </div>
+        <button id="shop-leave" class="play-btn">Leave the shop</button>
+      </div>
+    </div>
+
+    <!-- The Arcade. -->
+    <div id="arcade" class="overlay hidden">
+      <div class="shop-card arcade-card">
+        <div class="shop-head">
+          <h2>🕹️ The Arcade</h2>
+          <div class="shop-bells">🔔 <span id="arcade-bells">0</span></div>
+        </div>
+
+        <!-- Cabinet picker -->
+        <div id="ar-lobby">
+          <div class="cabinets">
+            <button class="cabinet" id="ar-play-match">
+              <span class="cab-icon">🎴</span>
+              <span class="cab-name">Critter Match</span>
+              <span class="cab-desc">Find every pair. The fewer turns you take, the bigger the prize.</span>
+              <span class="cab-cost" id="ar-match-cost"></span>
+            </button>
+            <button class="cabinet" id="ar-play-highlow">
+              <span class="cab-icon">🃏</span>
+              <span class="cab-name">Lucky Streak</span>
+              <span class="cab-desc">Higher or lower? The pot doubles every time you call it right.</span>
+              <span class="cab-cost" id="ar-hl-cost"></span>
+            </button>
+            <button class="cabinet" id="ar-play-reels">
+              <span class="cab-icon">🎰</span>
+              <span class="cab-name">Lucky Reels</span>
+              <span class="cab-desc">Three reels, one pull. Match all three for the big money.</span>
+              <span class="cab-cost" id="ar-reels-cost"></span>
+            </button>
+            <button class="cabinet" id="ar-play-frogger">
+              <span class="cab-icon">🐸</span>
+              <span class="cab-name">Hop Home</span>
+              <span class="cab-desc">Dodge the traffic, ride the logs, fill every bay. Arrow keys.</span>
+              <span class="cab-cost" id="ar-frog-cost"></span>
+            </button>
+            <button class="cabinet" id="ar-play-snake">
+              <span class="cab-icon">🐍</span>
+              <span class="cab-name">Garden Snake</span>
+              <span class="cab-desc">Eat the fruit, grow longer, don’t bite yourself. Arrow keys.</span>
+              <span class="cab-cost" id="ar-snake-cost"></span>
+            </button>
+            <button class="cabinet" id="ar-play-breakout">
+              <span class="cab-icon">🧱</span>
+              <span class="cab-name">Brick Bash</span>
+              <span class="cab-desc">Bounce the ball, clear the wall. Move the mouse to aim.</span>
+              <span class="cab-cost" id="ar-brick-cost"></span>
+            </button>
+            <button class="cabinet" id="ar-play-quickdraw">
+              <span class="cab-icon">⚡</span>
+              <span class="cab-name">Quick Draw</span>
+              <span class="cab-desc">Wait for the flash, then hit it. Three rounds — pure reflex.</span>
+              <span class="cab-cost" id="ar-qd-cost"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Lucky Reels -->
+        <div id="ar-reels" hidden>
+          <div class="ar-status" id="ar-reels-status"></div>
+          <div class="ar-reels-row">
+            <span class="ar-reel" id="ar-reel-0">?</span>
+            <span class="ar-reel" id="ar-reel-1">?</span>
+            <span class="ar-reel" id="ar-reel-2">?</span>
+          </div>
+          <div class="ar-actions">
+            <button id="ar-reels-spin" class="play-btn small">Pull the lever</button>
+            <button id="ar-reels-back" class="play-btn small ghost">Back to the cabinets</button>
+          </div>
+          <div class="ar-paytable" id="ar-paytable"></div>
+        </div>
+
+        <!-- Hop Home (Frogger) -->
+        <div id="ar-frogger" hidden>
+          <div class="ar-status" id="ar-frog-status"></div>
+          <canvas id="ar-frog-canvas" class="ar-canvas" width="520" height="440"></canvas>
+          <div class="ar-hint">Arrow keys or <b>W A S D</b> to hop</div>
+        </div>
+
+        <!-- Garden Snake -->
+        <div id="ar-snake" hidden>
+          <div class="ar-status" id="ar-snake-status"></div>
+          <canvas id="ar-snake-canvas" class="ar-canvas" width="510" height="450"></canvas>
+          <div class="ar-hint">Arrow keys or <b>W A S D</b> to steer</div>
+        </div>
+
+        <!-- Brick Bash -->
+        <div id="ar-breakout" hidden>
+          <div class="ar-status" id="ar-brick-status"></div>
+          <canvas id="ar-brick-canvas" class="ar-canvas" width="440" height="528"></canvas>
+          <div class="ar-hint">Move the mouse, or <b>A</b> / <b>D</b>, to slide the paddle</div>
+        </div>
+
+        <!-- Quick Draw -->
+        <div id="ar-quickdraw" hidden>
+          <div class="ar-status" id="ar-qd-status"></div>
+          <button id="ar-qd-pad" class="ar-pad">Wait…</button>
+          <div class="ar-times" id="ar-qd-times"></div>
+        </div>
+
+        <!-- Critter Match -->
+        <div id="ar-match" hidden>
+          <div class="ar-status" id="ar-match-status"></div>
+          <div id="ar-grid" class="ar-grid"></div>
+        </div>
+
+        <!-- Lucky Streak -->
+        <div id="ar-highlow" hidden>
+          <div class="ar-status" id="ar-hl-status"></div>
+          <div class="ar-card-face" id="ar-hl-card">?</div>
+          <div class="ar-actions">
+            <button id="ar-hl-high" class="play-btn small">▲ Higher</button>
+            <button id="ar-hl-low" class="play-btn small">▼ Lower</button>
+            <button id="ar-hl-cash" class="play-btn small ghost">Cash out</button>
+          </div>
+        </div>
+
+        <button id="arcade-leave" class="play-btn">Leave the arcade</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- The classic (non-module) three.js build plus a bundled game, so this page
+       works when opened straight from disk. Browsers block ES imports over
+       file://, which would leave the page dead. Edit src/ and game.js, then run
+       ./build.sh to regenerate bundle.js. -->
+  <script src="lib/three.min.js"></script>
+  <script src="bundle.js"></script>
+</body>
+</html>
